@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
+    <!-- D230 from an iPad's home screen: no bars -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Rebooted" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="apple-touch-icon" href="./icons/180.png" />
+    <link rel="manifest" href="./app.webmanifest" />
+    <script>
+      // D241 a phone lays the page out as wide as a tablet and shows it smaller; upright it asks to be turned.
+      if (/iPhone|iPod|Android.*Mobile/.test(navigator.userAgent)) {
+        var a = Math.max(screen.width, screen.height), b = Math.min(screen.width, screen.height);
+        document.querySelector('meta[name=viewport]').content = 'width=' + Math.round(720 * a / b) + ', viewport-fit=cover, user-scalable=no';
+        document.documentElement.dataset.phone = '';
+      }
+    </script>
+    <title>Rebooted</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23120d09' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23e6a43c' d='M10 5h14l4 4-2 8-4 2 3 8h-6l-3-7h-2l-2 7H6zm5 5-1 5h6l1-5z'/%3E%3C/svg%3E" />
+    <style>html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none;background:#1a120d;height:100%;margin:0;overflow:hidden}html{min-height:calc(100% + env(safe-area-inset-top))}@media (orientation:portrait){html[data-phone]:after{content:"Turn your phone sideways";z-index:99999;color:#f4e6cc;text-align:center;background:#1a120d;place-items:center;font:700 80px sans-serif;display:grid;position:fixed;inset:0}html[data-phone][lang=es]:after{content:"Pon el móvil en horizontal"}}#app{position:fixed;inset:0}</style>
+  <style>
+#rb-loading { position: fixed; inset: 0; z-index: 10000; background: #1a120d; color: #fff3da; font: 700 clamp(19px, 1.65vw, 30px)/1.28 'Avenir Next Condensed', 'Bahnschrift SemiCondensed', 'Roboto Condensed', 'Arial Narrow', sans-serif; font-variant-numeric: tabular-nums; cursor: default; }
+#rb-loading[data-out] { pointer-events: none; }
+#rb-ld-box { position: absolute; left: 50%; top: 42%; width: min(62vw, 92vh, 1100px); transform: translate(-50%, -50%); }
+#rb-ld-logo { position: relative; aspect-ratio: 593.0 / 126; transform: skewX(-19.80deg); transform-origin: 0 100%; will-change: transform; }
+#rb-ld-logo svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.rb-ld-l, .rb-ld-p { position: absolute; }
+.rb-ld-l { top: -0.794%; height: 80.952%; transform-origin: 50% 100%; will-change: transform; }
+.rb-ld-l > * { position: absolute; inset: 0; }
+.rb-ld-win { overflow: hidden; }
+.rb-ld-win, .rb-ld-ink { will-change: transform; }
+.rb-ld-ink { position: absolute; inset: 0; }
+.rb-ld-flash { opacity: 0; will-change: opacity; filter: drop-shadow(0 0 9px #ffd27a); }
+.rb-ld-re { opacity: 0; will-change: opacity; }
+.rb-ld-p { top: 91.270%; bottom: 0; overflow: hidden; }
+.rb-ld-cover { position: absolute; inset: 0 -1px; background: #3a2c22; will-change: transform; }
+@keyframes rb-ld-flash { from { opacity: 0 } 22% { opacity: 1 } to { opacity: 0 } }
+#rb-loading[data-done] .rb-ld-re { opacity: 1; transition: opacity 240ms ease-out var(--done); }
+#rb-loading[data-done] .rb-ld-sweep { animation: rb-ld-flash 260ms ease-out calc(var(--done) + var(--i) * 32ms) backwards; }
+#rb-loading[data-calm] .rb-ld-flash { filter: none; }
+#rb-loading[data-calm][data-done] .rb-ld-sweep { animation: none; }
+#rb-ld-line { position: relative; margin: 18px 0 0 25.970%; left: -9px; display: flex; justify-content: space-between; align-items: baseline; font-size: 1.12em; }
+#rb-ld-pct { font-size: 1.7em; font-weight: 800; line-height: 1; }
+#rb-ld-note { position: relative; left: -18px; margin: 4px 0 0 25.970%; min-height: 4.6em; color: #b8a488; font-size: 0.82em; font-weight: 600; }
+#rb-ld-slow { opacity: 0; animation: rb-ld-in 400ms ease-out 7000ms forwards; will-change: opacity; }
+#rb-loading[data-stuck] #rb-ld-slow { display: none; }
+@keyframes rb-ld-in { from { opacity: 0 } to { opacity: 1 } }
+#rb-ld-stuck, #rb-ld-fail { display: none; }
+#rb-loading[data-stuck] #rb-ld-stuck, #rb-loading[data-fail] #rb-ld-fail { display: block; }
+#rb-loading[data-fail] #rb-ld-line, #rb-loading[data-fail] #rb-ld-note { display: none; }
+#rb-ld-fail { position: relative; left: -24px; margin: 26px 0 0 25.970%; padding: 22px 30px 26px; background: #281d15; clip-path: polygon(9.4px 0, 100% 0, 100% calc(100% - 26px), calc(100% - 9.4px) 100%, 0 100%, 0 26px); }
+#rb-ld-fail > span { font-size: 1.35em; font-weight: 800; }
+#rb-ld-fail p { margin: 4px 0 0; color: #b8a488; font-size: 0.82em; font-weight: 600; }
+#rb-ld-fail p:last-of-type { font-size: 0.68em; overflow-wrap: anywhere; user-select: text; }
+#rb-loading button { all: unset; box-sizing: border-box; margin: 14px 12px 0 0; padding: 0.36em 1.1em; font-size: 22px; cursor: pointer; color: #241a10; background: #e6a43c; transform: skewX(-19.80deg); }
+#rb-loading button span { display: inline-block; transform: skewX(19.80deg); }
+#rb-loading button:hover { filter: brightness(1.1); }
+#rb-loading button:focus-visible { outline: 2px solid #fff3da; outline-offset: 2px; }
+#rb-loading button + button { color: #fff3da; background: #3a2c22; }</style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <!-- D65: the loading screen and its script are written here by vite.config.ts (src/ui/loadingMarkup.ts). -->
+    <div id="rb-loading" role="status"><div id="rb-ld-box"><div id="rb-ld-logo" aria-hidden="true"><svg viewBox="0 0 593.0 126"><g fill="#3a2c22"><path id="rb-ld-0" d="M0.0 0.0L23.0 0.0L23.0 46.0L0.0 46.0ZM0.0 46.0L23.0 46.0L23.0 100.0L0.0 100.0ZM23.0 0.0L43.0 0.0L43.0 23.0L23.0 23.0ZM43.0 0.0L52.0 0.0L66.0 14.0L66.0 23.0L43.0 23.0ZM43.0 23.0L66.0 23.0L66.0 39.0L43.0 39.0ZM23.0 39.0L43.0 39.0L43.0 61.0L23.0 61.0ZM43.0 39.0L66.0 39.0L66.0 49.0L54.0 61.0L43.0 61.0ZM28.0 61.0L54.0 61.0L61.0 80.0L37.0 80.0ZM37.0 80.0L61.0 80.0L68.0 100.0L45.0 100.0Z" stroke-width="0.6"/><path id="rb-ld-1" d="M79.0 0.0L102.0 0.0L102.0 46.0L79.0 46.0ZM79.0 46.0L102.0 46.0L102.0 100.0L79.0 100.0ZM102.0 0.0L137.0 0.0L137.0 23.0L102.0 23.0ZM102.0 39.0L129.0 39.0L129.0 61.0L102.0 61.0ZM102.0 77.0L137.0 77.0L137.0 100.0L102.0 100.0Z" stroke-width="0.6"/><path id="rb-ld-2" d="M154.0 0.0L177.0 0.0L177.0 46.0L154.0 46.0ZM154.0 46.0L177.0 46.0L177.0 100.0L154.0 100.0ZM177.0 0.0L197.0 0.0L197.0 23.0L177.0 23.0ZM197.0 0.0L206.0 0.0L220.0 14.0L220.0 23.0L197.0 23.0ZM197.0 23.0L220.0 23.0L220.0 39.0L197.0 39.0ZM177.0 39.0L197.0 39.0L197.0 61.0L177.0 61.0ZM197.0 39.0L220.0 39.0L214.0 50.0L220.0 61.0L197.0 61.0ZM197.0 61.0L220.0 61.0L220.0 77.0L197.0 77.0ZM177.0 77.0L197.0 77.0L197.0 100.0L177.0 100.0ZM197.0 77.0L220.0 77.0L220.0 86.0L206.0 100.0L197.0 100.0Z" stroke-width="0.6"/><path id="rb-ld-3" d="M245.0 0.0L254.0 0.0L254.0 23.0L231.0 23.0L231.0 14.0ZM254.0 0.0L274.0 0.0L274.0 23.0L254.0 23.0ZM274.0 0.0L283.0 0.0L297.0 14.0L297.0 23.0L274.0 23.0ZM231.0 23.0L254.0 23.0L254.0 77.0L231.0 77.0ZM274.0 23.0L297.0 23.0L297.0 77.0L274.0 77.0ZM231.0 77.0L254.0 77.0L254.0 100.0L245.0 100.0L231.0 86.0ZM254.0 77.0L274.0 77.0L274.0 100.0L254.0 100.0ZM274.0 77.0L297.0 77.0L297.0 86.0L283.0 100.0L274.0 100.0Z" stroke-width="0.6"/><path id="rb-ld-4" d="M322.0 0.0L331.0 0.0L331.0 23.0L308.0 23.0L308.0 14.0ZM331.0 0.0L351.0 0.0L351.0 23.0L331.0 23.0ZM351.0 0.0L360.0 0.0L374.0 14.0L374.0 23.0L351.0 23.0ZM308.0 23.0L331.0 23.0L331.0 77.0L308.0 77.0ZM351.0 23.0L374.0 23.0L374.0 77.0L351.0 77.0ZM308.0 77.0L331.0 77.0L331.0 100.0L322.0 100.0L308.0 86.0ZM331.0 77.0L351.0 77.0L351.0 100.0L331.0 100.0ZM351.0 77.0L374.0 77.0L374.0 86.0L360.0 100.0L351.0 100.0Z" stroke-width="0.6"/><path id="rb-ld-5" d="M385.0 0.0L415.0 0.0L415.0 23.0L385.0 23.0ZM415.0 0.0L447.0 0.0L447.0 23.0L415.0 23.0ZM405.0 23.0L427.0 23.0L427.0 100.0L405.0 100.0Z" stroke-width="0.6"/><path id="rb-ld-6" d="M458.0 0.0L481.0 0.0L481.0 46.0L458.0 46.0ZM458.0 46.0L481.0 46.0L481.0 100.0L458.0 100.0ZM481.0 0.0L516.0 0.0L516.0 23.0L481.0 23.0ZM481.0 39.0L508.0 39.0L508.0 61.0L481.0 61.0ZM481.0 77.0L516.0 77.0L516.0 100.0L481.0 100.0Z" stroke-width="0.6"/><path id="rb-ld-7" d="M527.0 0.0L550.0 0.0L550.0 46.0L527.0 46.0ZM527.0 46.0L550.0 46.0L550.0 100.0L527.0 100.0ZM550.0 0.0L570.0 0.0L570.0 23.0L550.0 23.0ZM570.0 0.0L579.0 0.0L593.0 14.0L593.0 23.0L570.0 23.0ZM570.0 23.0L593.0 23.0L593.0 77.0L570.0 77.0ZM550.0 77.0L570.0 77.0L570.0 100.0L550.0 100.0ZM570.0 77.0L593.0 77.0L593.0 86.0L579.0 100.0L570.0 100.0Z" stroke-width="0.6"/></g></svg><div class="rb-ld-l" style="left:-0.169%;width:11.804%;--i:0"><svg class="rb-ld-re" viewBox="-1.0 -1 70 102" preserveAspectRatio="none"><use href="#rb-ld-0" fill="#8a7760" stroke="#8a7760"/></svg><svg class="rb-ld-flash rb-ld-sweep" viewBox="-1.0 -1 70 102" preserveAspectRatio="none"><use href="#rb-ld-0" fill="#fff" stroke="#fff"/></svg></div><div class="rb-ld-l" style="left:13.153%;width:10.118%;--i:1"><svg class="rb-ld-re" viewBox="78.0 -1 60 102" preserveAspectRatio="none"><use href="#rb-ld-1" fill="#8a7760" stroke="#8a7760"/></svg><svg class="rb-ld-flash rb-ld-sweep" viewBox="78.0 -1 60 102" preserveAspectRatio="none"><use href="#rb-ld-1" fill="#fff" stroke="#fff"/></svg></div><div class="rb-ld-l" data-lit style="left:25.801%;width:11.467%;--i:2"><div class="rb-ld-win" style="transform:translateY(100%)"><div class="rb-ld-ink" style="transform:translateY(-100%)"><svg viewBox="153.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-2" fill="#fff3da" stroke="#fff3da"/></svg></div></div><svg class="rb-ld-flash" viewBox="153.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-2" fill="#fff" stroke="#fff"/></svg><svg class="rb-ld-flash rb-ld-sweep" viewBox="153.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-2" fill="#fff" stroke="#fff"/></svg></div><div class="rb-ld-l" data-lit style="left:38.786%;width:11.467%;--i:3"><div class="rb-ld-win" style="transform:translateY(100%)"><div class="rb-ld-ink" style="transform:translateY(-100%)"><svg viewBox="230.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-3" fill="#fff3da" stroke="#fff3da"/></svg></div></div><svg class="rb-ld-flash" viewBox="230.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-3" fill="#fff" stroke="#fff"/></svg><svg class="rb-ld-flash rb-ld-sweep" viewBox="230.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-3" fill="#fff" stroke="#fff"/></svg></div><div class="rb-ld-l" data-lit style="left:51.771%;width:11.467%;--i:4"><div class="rb-ld-win" style="transform:translateY(100%)"><div class="rb-ld-ink" style="transform:translateY(-100%)"><svg viewBox="307.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-4" fill="#fff3da" stroke="#fff3da"/></svg></div></div><svg class="rb-ld-flash" viewBox="307.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-4" fill="#fff" stroke="#fff"/></svg><svg class="rb-ld-flash rb-ld-sweep" viewBox="307.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-4" fill="#fff" stroke="#fff"/></svg></div><div class="rb-ld-l" data-lit style="left:64.755%;width:10.793%;--i:5"><div class="rb-ld-win" style="transform:translateY(100%)"><div class="rb-ld-ink" style="transform:translateY(-100%)"><svg viewBox="384.0 -1 64 102" preserveAspectRatio="none"><use href="#rb-ld-5" fill="#fff3da" stroke="#fff3da"/></svg></div></div><svg class="rb-ld-flash" viewBox="384.0 -1 64 102" preserveAspectRatio="none"><use href="#rb-ld-5" fill="#fff" stroke="#fff"/></svg><svg class="rb-ld-flash rb-ld-sweep" viewBox="384.0 -1 64 102" preserveAspectRatio="none"><use href="#rb-ld-5" fill="#fff" stroke="#fff"/></svg></div><div class="rb-ld-l" data-lit style="left:77.066%;width:10.118%;--i:6"><div class="rb-ld-win" style="transform:translateY(100%)"><div class="rb-ld-ink" style="transform:translateY(-100%)"><svg viewBox="457.0 -1 60 102" preserveAspectRatio="none"><use href="#rb-ld-6" fill="#fff3da" stroke="#fff3da"/></svg></div></div><svg class="rb-ld-flash" viewBox="457.0 -1 60 102" preserveAspectRatio="none"><use href="#rb-ld-6" fill="#fff" stroke="#fff"/></svg><svg class="rb-ld-flash rb-ld-sweep" viewBox="457.0 -1 60 102" preserveAspectRatio="none"><use href="#rb-ld-6" fill="#fff" stroke="#fff"/></svg></div><div class="rb-ld-l" data-lit style="left:88.702%;width:11.467%;--i:7"><div class="rb-ld-win" style="transform:translateY(100%)"><div class="rb-ld-ink" style="transform:translateY(-100%)"><svg viewBox="526.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-7" fill="#fff3da" stroke="#fff3da"/></svg></div></div><svg class="rb-ld-flash" viewBox="526.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-7" fill="#fff" stroke="#fff"/></svg><svg class="rb-ld-flash rb-ld-sweep" viewBox="526.0 -1 68 102" preserveAspectRatio="none"><use href="#rb-ld-7" fill="#fff" stroke="#fff"/></svg></div><div class="rb-ld-p" style="left:25.970%;width:11.130%"><svg viewBox="0 0 66 11" preserveAspectRatio="none"><rect x="0" y="0" width="66" height="11" fill="#e6a43c"/><path d="M0.0 0.0L22.0 0.0L6.6 6.1Z" fill="#ffe9b8" fill-opacity="0.37"/><path d="M22.0 0.0L22.0 11.0L6.6 6.1Z" fill="#2a0c04" fill-opacity="0.11"/><path d="M22.0 11.0L0.0 11.0L6.6 6.1Z" fill="#2a0c04" fill-opacity="0.38"/><path d="M0.0 11.0L0.0 0.0L6.6 6.1Z" fill="#ffe9b8" fill-opacity="0.14"/><path d="M22.0 0.0L44.0 0.0L35.0 4.9Z" fill="#ffe9b8" fill-opacity="0.33"/><path d="M44.0 0.0L44.0 11.0L35.0 4.9Z" fill="#2a0c04" fill-opacity="0.15"/><path d="M44.0 11.0L22.0 11.0L35.0 4.9Z" fill="#2a0c04" fill-opacity="0.45"/><path d="M22.0 11.0L22.0 0.0L35.0 4.9Z" fill="#ffe9b8" fill-opacity="0.08"/><path d="M44.0 0.0L66.0 0.0L52.3 3.3Z" fill="#ffe9b8" fill-opacity="0.30"/><path d="M66.0 0.0L66.0 11.0L52.3 3.3Z" fill="#2a0c04" fill-opacity="0.10"/><path d="M66.0 11.0L44.0 11.0L52.3 3.3Z" fill="#2a0c04" fill-opacity="0.38"/><path d="M44.0 11.0L44.0 0.0L52.3 3.3Z" fill="#ffe9b8" fill-opacity="0.11"/></svg><div class="rb-ld-cover"></div></div><div class="rb-ld-p" style="left:38.954%;width:11.130%"><svg viewBox="0 0 66 11" preserveAspectRatio="none"><rect x="0" y="0" width="66" height="11" fill="#e6a43c"/><path d="M0.0 0.0L22.0 0.0L8.7 7.2Z" fill="#ffe9b8" fill-opacity="0.31"/><path d="M22.0 0.0L22.0 11.0L8.7 7.2Z" fill="#2a0c04" fill-opacity="0.09"/><path d="M22.0 11.0L0.0 11.0L8.7 7.2Z" fill="#2a0c04" fill-opacity="0.45"/><path d="M0.0 11.0L0.0 0.0L8.7 7.2Z" fill="#ffe9b8" fill-opacity="0.17"/><path d="M22.0 0.0L44.0 0.0L29.3 5.8Z" fill="#ffe9b8" fill-opacity="0.32"/><path d="M44.0 0.0L44.0 11.0L29.3 5.8Z" fill="#2a0c04" fill-opacity="0.08"/><path d="M44.0 11.0L22.0 11.0L29.3 5.8Z" fill="#2a0c04" fill-opacity="0.46"/><path d="M22.0 11.0L22.0 0.0L29.3 5.8Z" fill="#ffe9b8" fill-opacity="0.14"/><path d="M44.0 0.0L66.0 0.0L57.6 4.2Z" fill="#ffe9b8" fill-opacity="0.31"/><path d="M66.0 0.0L66.0 11.0L57.6 4.2Z" fill="#2a0c04" fill-opacity="0.09"/><path d="M66.0 11.0L44.0 11.0L57.6 4.2Z" fill="#2a0c04" fill-opacity="0.40"/><path d="M44.0 11.0L44.0 0.0L57.6 4.2Z" fill="#ffe9b8" fill-opacity="0.07"/></svg><div class="rb-ld-cover"></div></div><div class="rb-ld-p" style="left:51.939%;width:11.130%"><svg viewBox="0 0 66 11" preserveAspectRatio="none"><rect x="0" y="0" width="66" height="11" fill="#e6a43c"/><path d="M0.0 0.0L22.0 0.0L12.7 7.1Z" fill="#ffe9b8" fill-opacity="0.34"/><path d="M22.0 0.0L22.0 11.0L12.7 7.1Z" fill="#2a0c04" fill-opacity="0.15"/><path d="M22.0 11.0L0.0 11.0L12.7 7.1Z" fill="#2a0c04" fill-opacity="0.44"/><path d="M0.0 11.0L0.0 0.0L12.7 7.1Z" fill="#ffe9b8" fill-opacity="0.17"/><path d="M22.0 0.0L44.0 0.0L36.6 6.4Z" fill="#ffe9b8" fill-opacity="0.37"/><path d="M44.0 0.0L44.0 11.0L36.6 6.4Z" fill="#2a0c04" fill-opacity="0.15"/><path d="M44.0 11.0L22.0 11.0L36.6 6.4Z" fill="#2a0c04" fill-opacity="0.41"/><path d="M22.0 11.0L22.0 0.0L36.6 6.4Z" fill="#ffe9b8" fill-opacity="0.10"/><path d="M44.0 0.0L66.0 0.0L57.8 4.7Z" fill="#ffe9b8" fill-opacity="0.34"/><path d="M66.0 0.0L66.0 11.0L57.8 4.7Z" fill="#2a0c04" fill-opacity="0.10"/><path d="M66.0 11.0L44.0 11.0L57.8 4.7Z" fill="#2a0c04" fill-opacity="0.39"/><path d="M44.0 11.0L44.0 0.0L57.8 4.7Z" fill="#ffe9b8" fill-opacity="0.16"/></svg><div class="rb-ld-cover"></div></div><div class="rb-ld-p" style="left:64.924%;width:10.455%"><svg viewBox="0 0 62 11" preserveAspectRatio="none"><rect x="0" y="0" width="62" height="11" fill="#e6a43c"/><path d="M0.0 0.0L20.7 0.0L13.1 6.2Z" fill="#ffe9b8" fill-opacity="0.31"/><path d="M20.7 0.0L20.7 11.0L13.1 6.2Z" fill="#2a0c04" fill-opacity="0.16"/><path d="M20.7 11.0L0.0 11.0L13.1 6.2Z" fill="#2a0c04" fill-opacity="0.40"/><path d="M0.0 11.0L0.0 0.0L13.1 6.2Z" fill="#ffe9b8" fill-opacity="0.12"/><path d="M20.7 0.0L41.3 0.0L30.8 4.5Z" fill="#ffe9b8" fill-opacity="0.38"/><path d="M41.3 0.0L41.3 11.0L30.8 4.5Z" fill="#2a0c04" fill-opacity="0.12"/><path d="M41.3 11.0L20.7 11.0L30.8 4.5Z" fill="#2a0c04" fill-opacity="0.45"/><path d="M20.7 11.0L20.7 0.0L30.8 4.5Z" fill="#ffe9b8" fill-opacity="0.14"/><path d="M41.3 0.0L62.0 0.0L51.1 4.5Z" fill="#ffe9b8" fill-opacity="0.39"/><path d="M62.0 0.0L62.0 11.0L51.1 4.5Z" fill="#2a0c04" fill-opacity="0.14"/><path d="M62.0 11.0L41.3 11.0L51.1 4.5Z" fill="#2a0c04" fill-opacity="0.47"/><path d="M41.3 11.0L41.3 0.0L51.1 4.5Z" fill="#ffe9b8" fill-opacity="0.10"/></svg><div class="rb-ld-cover"></div></div><div class="rb-ld-p" style="left:77.234%;width:9.781%"><svg viewBox="0 0 58 11" preserveAspectRatio="none"><rect x="0" y="0" width="58" height="11" fill="#e6a43c"/><path d="M0.0 0.0L19.3 0.0L6.3 3.3Z" fill="#ffe9b8" fill-opacity="0.36"/><path d="M19.3 0.0L19.3 11.0L6.3 3.3Z" fill="#2a0c04" fill-opacity="0.08"/><path d="M19.3 11.0L0.0 11.0L6.3 3.3Z" fill="#2a0c04" fill-opacity="0.41"/><path d="M0.0 11.0L0.0 0.0L6.3 3.3Z" fill="#ffe9b8" fill-opacity="0.16"/><path d="M19.3 0.0L38.7 0.0L26.4 6.3Z" fill="#ffe9b8" fill-opacity="0.29"/><path d="M38.7 0.0L38.7 11.0L26.4 6.3Z" fill="#2a0c04" fill-opacity="0.14"/><path d="M38.7 11.0L19.3 11.0L26.4 6.3Z" fill="#2a0c04" fill-opacity="0.38"/><path d="M19.3 11.0L19.3 0.0L26.4 6.3Z" fill="#ffe9b8" fill-opacity="0.16"/><path d="M38.7 0.0L58.0 0.0L47.2 5.6Z" fill="#ffe9b8" fill-opacity="0.36"/><path d="M58.0 0.0L58.0 11.0L47.2 5.6Z" fill="#2a0c04" fill-opacity="0.16"/><path d="M58.0 11.0L38.7 11.0L47.2 5.6Z" fill="#2a0c04" fill-opacity="0.37"/><path d="M38.7 11.0L38.7 0.0L47.2 5.6Z" fill="#ffe9b8" fill-opacity="0.12"/></svg><div class="rb-ld-cover"></div></div><div class="rb-ld-p" style="left:88.870%;width:11.130%"><svg viewBox="0 0 66 11" preserveAspectRatio="none"><rect x="0" y="0" width="66" height="11" fill="#e6a43c"/><path d="M0.0 0.0L22.0 0.0L11.2 6.7Z" fill="#ffe9b8" fill-opacity="0.33"/><path d="M22.0 0.0L22.0 11.0L11.2 6.7Z" fill="#2a0c04" fill-opacity="0.09"/><path d="M22.0 11.0L0.0 11.0L11.2 6.7Z" fill="#2a0c04" fill-opacity="0.44"/><path d="M0.0 11.0L0.0 0.0L11.2 6.7Z" fill="#ffe9b8" fill-opacity="0.08"/><path d="M22.0 0.0L44.0 0.0L36.5 6.9Z" fill="#ffe9b8" fill-opacity="0.35"/><path d="M44.0 0.0L44.0 11.0L36.5 6.9Z" fill="#2a0c04" fill-opacity="0.16"/><path d="M44.0 11.0L22.0 11.0L36.5 6.9Z" fill="#2a0c04" fill-opacity="0.45"/><path d="M22.0 11.0L22.0 0.0L36.5 6.9Z" fill="#ffe9b8" fill-opacity="0.08"/><path d="M44.0 0.0L66.0 0.0L56.4 4.8Z" fill="#ffe9b8" fill-opacity="0.38"/><path d="M66.0 0.0L66.0 11.0L56.4 4.8Z" fill="#2a0c04" fill-opacity="0.15"/><path d="M66.0 11.0L44.0 11.0L56.4 4.8Z" fill="#2a0c04" fill-opacity="0.42"/><path d="M44.0 11.0L44.0 0.0L56.4 4.8Z" fill="#ffe9b8" fill-opacity="0.16"/></svg><div class="rb-ld-cover"></div></div></div><div id="rb-ld-line"><span id="rb-ld-step">Loading the game</span><span id="rb-ld-pct">0%</span></div><div id="rb-ld-note"><div id="rb-ld-slow">Still working. The first start takes the longest.</div><div id="rb-ld-stuck">This is taking far longer than usual. You can keep waiting or reload the page.<br><button data-reload><span>Reload</span></button></div></div><div id="rb-ld-fail"><span>The game could not start</span><p></p><p></p><button data-reload><span>Reload</span></button><button data-anyway><span>Play anyway</span></button></div></div></div>
+    <script>(() => {
+  const $ = (id) => document.getElementById(id), root = $('rb-loading'), letters = [...root.querySelectorAll('.rb-ld-l[data-lit]')], covers = [...root.querySelectorAll('.rb-ld-cover')], slow = $('rb-ld-slow'), fail = $('rb-ld-fail');
+  const TEXT = {"file":"Part of the game did not download. Check your connection, then reload.","asset":"Some models did not download. Check your connection, then reload. You can also play with simple stand-in shapes.","graphics":"Your browser could not start 3D graphics (WebGL). Turn on hardware acceleration in its settings, or try another browser.","lost":"The graphics driver stopped while loading. Close other heavy tabs, then reload.","other":"Something went wrong while loading. Reload to try again."}, STAGES = ["code","assets","world","scenery","shaders","warm","title"];
+  let share = 0, movedAt = performance.now(), failed = false, again = null;
+  let language = '';
+  try { const s = JSON.parse(localStorage.getItem("rebooted.settings_v1") || '{}') || {}; language = s.language; if (s.reduceFlashing) root.dataset.calm = ''; } catch {}
+  if (language === 'es') {
+    const ES = {"Loading the game":"Cargando el juego","Still working. The first start takes the longest.":"Seguimos en ello. El primer arranque es el que más tarda.","This is taking far longer than usual. You can keep waiting or reload the page.":"Esto está tardando mucho más de lo normal. Puedes seguir esperando o recargar la página.","Reload":"Recargar","Play anyway":"Jugar igualmente","The game could not start":"El juego no ha podido arrancar","Part of the game did not download. Check your connection, then reload.":"Parte del juego no se ha descargado. Revisa tu conexión y recarga.","Some models did not download. Check your connection, then reload. You can also play with simple stand-in shapes.":"Algunos modelos no se han descargado. Revisa tu conexión y recarga. También puedes jugar con formas sencillas en su lugar.","Your browser could not start 3D graphics (WebGL). Turn on hardware acceleration in its settings, or try another browser.":"Tu navegador no ha podido iniciar los gráficos 3D (WebGL). Activa la aceleración por hardware en sus ajustes o prueba con otro navegador.","The graphics driver stopped while loading. Close other heavy tabs, then reload.":"El controlador gráfico se ha parado al cargar. Cierra otras pestañas pesadas y recarga.","Something went wrong while loading. Reload to try again.":"Algo ha fallado al cargar. Recarga para volver a intentarlo."}, w = document.createTreeWalker(root, 4);
+    while (w.nextNode()) w.currentNode.data = ES[w.currentNode.data] || w.currentNode.data;
+    for (const k in TEXT) TEXT[k] = ES[TEXT[k]] || TEXT[k];
+  }
+  let ms = {"code":1500,"assets":800,"world":200,"scenery":1850,"shaders":850,"warm":4500,"title":650}, key = "rebooted-load-times";
+  // This start ends at the title unless a character was chosen before the page was loaded again.
+  try { if (!sessionStorage.getItem("rebooted.slotBoot")) { ms = {"code":1500,"assets":800,"world":250,"scenery":0,"shaders":0,"warm":0,"title":450}; key = "rebooted-load-times-title"; } } catch {}
+  try { const o = JSON.parse(localStorage.getItem(key)); if (o && STAGES.every((s) => o[s] >= 0)) ms = o; } catch {}
+  const codeShare = Math.max(0.01, ms.code / STAGES.reduce((a, s) => a + ms[s], 0));
+  let shook = -Infinity;
+  const moved = () => {
+    movedAt = performance.now();
+    if (movedAt - shook < 80) return; // many steps a frame: the page needs to hear of it once
+    shook = movedAt;
+    delete root.dataset.stuck;
+    for (const a of slow.getAnimations()) a.currentTime = 0;
+  };
+  const loadingVoice = (ctx, volume) => {
+    const S = {"level":0.7,"root":146.83,"steps":[-2,0,3,5,7,10,12],"hum":{"gain":0.05,"fadeIn":0.5,"lowpass":420,"open":1.35,"wobbleHz":5.2,"wobble":0.1},"note":{"gain":0.05,"attack":0.006,"decay":0.42,"ahead":12},"chord":{"notes":[-12,0,7,12,15,19],"gain":0.034,"strum":0.03,"attack":0.05,"decay":1},"release":0.16,"rest":2600}, N = S.steps.length - 1, H = S.hum;
+    const cents = (p) => { const x = Math.min(N, Math.max(0, p * N)), i = Math.min(N - 1, Math.floor(x)); return 100 * (S.steps[i] + (S.steps[i + 1] - S.steps[i]) * (x - i)); };
+    const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
+    const out = gain(S.level * volume, ctx.destination), hum = gain(0, out), low = ctx.createBiquadFilter();
+    const pitch = ctx.createConstantSource(), bright = gain(H.open, low.detune), all = [pitch];
+    low.type = 'lowpass'; low.frequency.value = H.lowpass; low.Q.value = 0.8; low.connect(hum);
+    pitch.connect(bright);
+    const osc = (type, freq, v, to) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(gain(v, to)); all.push(o); return o; };
+    for (const [type, k, v] of [['sawtooth', 1.002, 0.45], ['sawtooth', 0.998, 0.45], ['triangle', 0.5, 0.7], ['sine', 1.5, 0.22]]) pitch.connect(osc(type, S.root * k, v, low).detune);
+    const wobble = osc('sine', H.wobbleHz, H.gain * H.wobble, hum.gain);
+    const t0 = ctx.currentTime;
+    for (const o of all) o.start(t0);
+    hum.gain.setTargetAtTime(H.gain, t0, H.fadeIn / 3);
+    const ring = (freq, at, v, attack, decay) => {
+      const g = gain(0, out), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = gain(0.16, g);
+      o.type = 'triangle'; o.frequency.value = freq; o2.frequency.value = freq * 2.001;
+      o.connect(g); o2.connect(g2);
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + attack); g.gain.exponentialRampToValueAtTime(v * 0.001, at + attack + decay); g.gain.linearRampToValueAtTime(0, at + attack + decay + 0.02);
+      for (const x of [o, o2]) { x.start(at); x.stop(at + attack + decay + 0.03); }
+      return { at, drop() { g.disconnect(); o.stop(); o2.stop(); } };
+    };
+    const note = (k, at) => ring(S.root * 4 * 2 ** (S.steps[k] / 12), at, S.note.gain * (1 - k * 0.04), S.note.attack, S.note.decay);
+    const notes = [];
+    let first = true, over = false;
+    return {
+      /** The bar stands at p (0..1) now, reaches v in 'inSeconds(v)' and goes up to 'stop'. */
+      follow(p, inSeconds, stop) {
+        if (over) return;
+        const now = ctx.currentTime, when = (v) => now + Math.max(0, inSeconds(v));
+        pitch.offset.cancelScheduledValues(now);
+        pitch.offset.setValueAtTime(cents(p), now);
+        for (let v = p + 0.02; v < stop + 0.02; v += 0.02) {
+          const u = Math.min(stop, v), at = when(u);
+          if (at === Infinity) break;
+          pitch.offset.linearRampToValueAtTime(cents(u), at);
+        }
+        for (let k = 1; k < N; k++) {
+          if (notes[k] && notes[k].at <= now + 0.01) continue;
+          if (notes[k]) { notes[k].drop(); notes[k] = null; }
+          const at = when(k / N);
+          if (k / N < p - 0.03) { if (first) notes[k] = { at: 0 }; else notes[k] = note(k, now); }
+          else if (at - now < S.note.ahead) notes[k] = note(k, Math.max(now, at));
+        }
+        first = false;
+      },
+      /** The last letter lights in 'wait' s, then "RE". */
+      done(wait) {
+        if (over) return;
+        over = true;
+        const now = ctx.currentTime, at = now + wait, C = S.chord;
+        pitch.offset.cancelScheduledValues(now);
+        pitch.offset.setTargetAtTime(cents(1), now, 0.03);
+        note(N, at);
+        C.notes.forEach((n, i) => ring(S.root * 2 ** (n / 12), at + 0.05 + i * C.strum, C.gain, C.attack, C.decay));
+        this.rest(at + 0.1);
+      },
+      rest(at) {
+        hum.gain.setTargetAtTime(0, at, S.release);
+        wobble.stop(at + S.release * 8);
+        for (const o of all) if (o !== wobble) o.stop(at + S.release * 8);
+      },
+      /** Cut short: everything away in a moment, without a click. */
+      cut() { over = true; out.gain.setTargetAtTime(0, ctx.currentTime, 0.04); this.rest(ctx.currentTime); },
+    };
+  };
+  // ---- The bar: a plan of where it is at what time, played by the browser's compositor, so it goes on while the page is
+  // busy. By then the picture is ahead of what the page knows, so a plan may only ever be replaced by one that is nowhere
+  // behind it: a new one starts on the old one and is at least as fast from there on. A plan slows down by itself when it is
+  // not renewed; that is the only way the bar gets slower. So its edge can only go right.
+  const N = letters.length, STOP = 0.985, FLASH = 0.065, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  let parts = [], plan = [[0, 0]], rate = 0, planned = 0, total = 1, began = movedAt, running = false, finishing = false, shown = 0;
+  const build = () => {
+    for (const p of parts) p.anim.cancel();
+    parts = [];
+    // An element, the places of the bar (1 = full) where its motion bends, and its look at a place.
+    const part = (el, bends, look) => { const anim = el.animate([look(0), look(0)], { duration: 1, fill: 'both' }); anim.pause(); parts.push({ anim, bends, look }); };
+    const along = (keys, v) => { let i = 1; while (i < keys.length - 1 && v > keys[i][0]) i++; const [a, x] = keys[i - 1], [b, y] = keys[i]; return x + (y - x) * clamp((v - a) / (b - a)); };
+    letters.forEach((l, i) => {
+      const win = l.firstElementChild, a = i / N, b = (i + 1) / N, full = (v) => clamp(v * N - i), soft = root.dataset.calm !== undefined;
+      part(win, [a, b], (v) => ({ transform: 'translateY(' + (1 - full(v)) * 100 + '%)' }));
+      part(win.firstElementChild, [a, b], (v) => ({ transform: 'translateY(' + (full(v) - 1) * 100 + '%)' }));
+      part(covers[i], [a, b], (v) => ({ transform: 'translateX(' + full(v) * 102 + '%)' }));
+      const flash = [[b, 0], [b + FLASH * (soft ? 0.5 : 0.12), soft ? 0.4 : 1], [b + FLASH, 0]], beat = [[b, 0], [b + FLASH * 0.25, 1], [b + FLASH * 0.7, 0.15], [b + FLASH, 0]];
+      part(l.querySelector('.rb-ld-flash'), flash.map((k) => k[0]), (v) => ({ opacity: along(flash, v) }));
+      if (!soft) part(l, beat.map((k) => k[0]), (v) => { const k = along(beat, v); return { transform: 'scale(' + (1 + 0.06 * k) + ',' + (1 + 0.09 * k) + ')' }; });
+    });
+  };
+  // The plan is [time, place], ending where the bar would stand still. Its two readings: place at a time, time at a place.
+  const place = (t) => { let i = 1; while (i < plan.length && plan[i][0] < t) i++; if (i >= plan.length) return plan[plan.length - 1][1]; const [a, x] = plan[i - 1], [b, y] = plan[i]; return x + (y - x) * clamp((t - a) / (b - a)); };
+  const when = (v) => { for (let i = 1; i < plan.length; i++) if (plan[i][1] >= v && plan[i][1] > plan[i - 1][1]) { const [a, x] = plan[i - 1], [b, y] = plan[i]; return a + (b - a) * clamp((v - x) / (y - x)); } return Infinity; };
+  const speedAt = (t) => rate * 2 ** (-Math.max(0, t - planned - 1000) / 1200);
+  const play = (pts) => {
+    plan = pts;
+    const t0 = plan[0][0], t1 = plan[plan.length - 1][0], v0 = plan[0][1], long = t1 - t0;
+    for (const { anim, bends, look } of parts) {
+      const times = [...plan.map((k) => k[0]), ...bends.filter((v) => v > v0).map(when).filter((t) => t < t1)].sort((a, b) => a - b);
+      anim.effect.updateTiming({ duration: long });
+      anim.effect.setKeyframes(times.map((t) => ({ offset: clamp((t - t0) / long), ...look(place(t)) })));
+      anim.startTime = t0;
+    }
+    hear();
+  };
+  // A picture may show a moment just before now, so a new plan leaves the old one a little earlier.
+  const go = (r) => {
+    const t = performance.now() - 34, pts = [[t, place(t)]];
+    rate = r; planned = t;
+    for (let d = 0, v = pts[0][1]; d < 15000 && v < STOP; ) {
+      const step = d ? 300 : 1000, more = Math.max(1e-7, speedAt(t + d + (d ? step / 2 : 0))) * step;
+      if (v + more >= STOP) { pts.push([t + d + (step * (STOP - v)) / more, STOP]); break; }
+      pts.push([t + (d += step), (v += more)]);
+    }
+    if (pts.length > 1) play(pts);
+  };
+  const start = () => {
+    if (running) return;
+    running = true;
+    rate = 0;
+    plan = [[performance.now() - 34, 0]];
+    sing();
+  };
+  const show = () => {
+    shown = Math.max(shown, Math.floor(Math.min(1, place(performance.now())) * 100 + 1e-6));
+    $('rb-ld-pct').textContent = shown + '%';
+  };
+  const look = () => {
+    if (!running || failed || finishing) return;
+    show();
+    const now = performance.now(), p = place(now), whole = total + ((share > 0.02 ? (now - began) / share : total) - total) * share;
+    if (p >= STOP) return;
+    const left = Math.max(300, (1 - share) * whole - (now - movedAt)), is = speedAt(now - 34);
+    const r = clamp(((STOP - p) / left) * clamp(1 - (p - share - 0.04) / 0.12), 0.000004, 0.002);
+    if (r > is * 1.12 || (r >= is && now - planned > 500)) go(r);
+  };
+  setInterval(look, 90);
+
+  // ---- Its sound. A browser may forbid sound until the page has been clicked: then the hum comes in at the first click or key.
+  // One audio device for the page: the game goes on with it (src/audio/webAudioBackend.ts) and may replace it.
+  const dev = (window.__rbAudio = window.__rbAudio || {});
+  let ctx = null, voice = null, resting = 0;
+  const hear = () => {
+    if (!voice || !rate) return;
+    const now = performance.now();
+    voice.follow(place(now), (v) => (when(v) - now) / 1000, STOP);
+  };
+  const volume = () => {
+    const D = {"masterVolume":0.8,"sfxVolume":0.9};
+    let s = {};
+    try { s = JSON.parse(localStorage.getItem("rebooted.settings_v1") || '{}') || {}; } catch {}
+    const of = (k) => (typeof s[k] === 'number' && s[k] >= 0 ? Math.min(1, s[k]) : D[k]);
+    return of('masterVolume') * of('sfxVolume');
+  };
+  const awake = () => {
+    if (!ctx || ctx.state !== 'running' || voice || !running || finishing || failed || document.hidden) return;
+    voice = loadingVoice(ctx, volume());
+    hear();
+  };
+  const sing = () => {
+    clearTimeout(resting);
+    // An iPad or iPhone stays silent until the first touch: opening the audio device before it only takes time.
+    if (document.hidden || !volume() || (!ctx && navigator.maxTouchPoints > 1 && /iP(ad|hone|od)|Macintosh/.test(navigator.userAgent) && navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
+    try {
+      if (!dev.ctx || dev.ctx.state === 'closed') dev.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx !== dev.ctx) { ctx = dev.ctx; ctx.addEventListener('statechange', awake); }
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      awake();
+    } catch {}
+  };
+  const hush = (cut) => {
+    if (cut && voice) voice.cut();
+    voice = null;
+    clearTimeout(resting);
+    resting = setTimeout(() => { if (ctx && !dev.game) ctx.suspend().catch(() => {}); }, cut ? 500 : 2600);
+  };
+  for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend']) window.addEventListener(e, () => { if (running && !finishing && !failed && !voice) sing(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!running || !ctx) return;
+    if (document.hidden) { if (voice) voice.cut(); voice = null; if (!dev.game) ctx.suspend().catch(() => {}); } else if (!finishing) sing();
+  });
+
+  const api = window.__rbLoading = {
+    root, startedAt: movedAt,
+    get failed() { return failed; },
+    reset(ms, since) {
+      share = shown = 0; total = ms || total; began = since || performance.now();
+      running = finishing = failed = false;
+      hush(true);
+      $('rb-ld-step').textContent = language === 'es' ? "Cargando el juego" : "Loading the game"; $('rb-ld-pct').textContent = '0%';
+      delete root.dataset.fail; delete root.dataset.done; moved(); build();
+    },
+    set(v, step) {
+      if (failed) return;
+      if (step) $('rb-ld-step').textContent = step;
+      if (v <= share) return;
+      share = Math.min(1, v); moved(); start();
+      if (performance.now() - planned > 80) look();
+    },
+    async finish(lit) {
+      if (failed || finishing) return;
+      start();
+      finishing = true;
+      const now = performance.now(), t = now - 34, p = place(t), far = Math.max(0, STOP - p);
+      const full = t + Math.min(clamp(far * 1000, 60, 420), far / Math.max(1e-6, speedAt(t))) + 60, wait = full - now;
+      play([[t, p], ...(far > 0 ? [[full - 60, STOP]] : []), [full, 1], [full + 420, 1 + FLASH]]);
+      if (voice) voice.done(wait / 1000);
+      root.style.setProperty('--done', wait + 'ms');
+      root.dataset.done = '';
+      const count = setInterval(() => { show(); if (shown > 99) clearInterval(count); }, 30);
+      hush(false);
+      if (!document.hidden) await new Promise((go) => setTimeout(go, wait + lit));
+    },
+    stop() { running = false; hush(true); },
+    fail(kind, detail, anyway) {
+      if (failed) return;
+      failed = true; again = anyway || null;
+      const p = place(performance.now()), t = performance.now();
+      play([[t, p], [t + 1000, p]]);
+      rate = 0;
+      hush(true);
+      root.dataset.fail = kind;
+      const lines = fail.querySelectorAll('p');
+      lines[0].textContent = TEXT[kind] || TEXT.other;
+      lines[1].textContent = detail || '';
+      fail.querySelector('[data-anyway]').style.display = again ? '' : 'none';
+      fail.querySelector('button').focus();
+    },
+  };
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-reload]')) location.reload();
+    else if (e.target.closest('[data-anyway]') && again) { const go = again; failed = false; delete root.dataset.fail; moved(); go(); }
+  });
+  setInterval(() => { if (root.isConnected && !failed && performance.now() - movedAt > 40000) root.dataset.stuck = ''; }, 1000);
+  total = STAGES.reduce((a, s) => a + ms[s], 0);
+  build();
+  // The run starts with the first picture; opening the audio device takes a moment, so it waits until the download is on its way.
+  running = true;
+  plan = [[movedAt, 0]];
+  look();
+  setTimeout(() => { if (running && !finishing && !voice) sing(); }, 120);
+
+  const chunks = [{"url":"./assets/land-ByznLd6D.js","bytes":306591},{"url":"./assets/desertPlan-8JR0Nt0S.js","bytes":22641},{"url":"./assets/cinderPlan-BAwD4bxy.js","bytes":34582},{"url":"./assets/deltaPlan-BcJuGMBp.js","bytes":27638},{"url":"./assets/narrowsPlan-BRT_4PA8.js","bytes":26867},{"url":"./assets/frostPlan-DEvWe1xF.js","bytes":24515},{"url":"./assets/steppePlan-DNiCBQ11.js","bytes":27038},{"url":"./assets/islesPlan-D8nK0e7K.js","bytes":31820},{"url":"./assets/rainwoodPlan-BvrADaPi.js","bytes":29142},{"url":"./assets/saltPlan-YyJFxWce.js","bytes":21920},{"url":"./assets/character-GAXL_vX_.js","bytes":2431444},{"url":"./assets/questLevels-Di0z7dRe.js","bytes":31210},{"url":"./assets/trophyWall-CT-Osvcu.js","bytes":46085},{"url":"./assets/palette-Bqn-JU3w.js","bytes":53664},{"url":"./assets/sim-Ci86weFf.js","bytes":3326452},{"url":"./assets/dialogue-D3Rg3s2H.js","bytes":861950},{"url":"./assets/persist-20W66JMK.js","bytes":24082},{"url":"./assets/style-C2V7Czlk.js","bytes":11763},{"url":"./assets/hints-Bwzcfywb.js","bytes":2778},{"url":"./assets/index-sEw1p0sY.js","bytes":2625037}], bytes = chunks.reduce((a, c) => a + c.bytes, 0);
+  let got = 0, ran = 0;
+  const tell = () => api.set(codeShare * (0.5 * Math.min(1, got / bytes) + (0.5 * ran) / chunks.length));
+  const download = async ({ url }) => {
+    const r = await fetch(url, { credentials: 'same-origin' });
+    if (!r.ok || !r.body) return;
+    const read = r.body.getReader();
+    for (let c = await read.read(); !c.done; c = await read.read()) { got += c.value.length; tell(); }
+  };
+  const grab = (path, after) => {
+    const file = { got: 0, moved: null, data: null };
+    file.data = (async () => {
+      await after;
+      const r = await fetch(new URL(path, document.baseURI).href, { credentials: 'same-origin' });
+      if (!r.ok || !r.body) return null;
+      const read = r.body.getReader(), parts = [];
+      for (let c = await read.read(); !c.done; c = await read.read()) { parts.push(c.value); file.got += c.value.length; if (file.moved) file.moved(); }
+      return new Blob(parts).arrayBuffer();
+    })().catch(() => null);
+    return file;
+  };
+  /** Everything after the scripts: into the browser's cache, so the start does not stop and wait for it. */
+  const assets = () => {
+    for (const f of [{"url":"./assets/api-jB53i1Ar.js"},{"url":"./assets/devPanel-CEGyjswH.js"},{"url":"./assets/es-DScDEh4X.js","language":"es"}]) if (!f.language || f.language === language) fetch(new URL(f.url, document.baseURI).href, { credentials: 'same-origin' }).catch(() => {});
+    // D120.7 the models come while the scripts run; src/render/art/loadGlb.ts takes them from here (null = it asks again itself).
+    const early = window.__rbModels = {};
+    for (const path of ["assets/characters/survivor.glb","assets/env/props/ac_unit.glb","assets/env/props/antenna.glb","assets/env/props/barrel.glb","assets/env/props/barrel_hazard.glb","assets/env/props/bush.glb","assets/env/props/bush_berries.glb","assets/env/props/cactus.glb","assets/env/props/car_wreck.glb","assets/env/props/cardboard_boxes.glb","assets/env/props/cinder_block.glb","assets/env/props/crate.glb","assets/env/props/crate_scifi.glb","assets/env/props/gas_can.glb","assets/env/props/grass_dry.glb","assets/env/props/lamp_post.glb","assets/env/props/pallet.glb","assets/env/props/pipes.glb","assets/env/props/planks.glb","assets/env/props/pot.glb","assets/env/props/radar_dish.glb","assets/env/props/rock_a.glb","assets/env/props/rock_b.glb","assets/env/props/rock_flat.glb","assets/env/props/sign.glb","assets/env/props/solar_panel.glb","assets/env/props/street_light.glb","assets/env/props/tires.glb","assets/env/props/truss.glb","assets/env/props/water_tank.glb"]) early[path] = grab(path);
+    const title = Promise.all(Object.values(early).map((f) => f.data));
+    for (const path of ["assets/characters/npc/casual.glb","assets/characters/npc/chicken.glb","assets/characters/npc/farmer.glb","assets/characters/npc/hoodie.glb","assets/characters/npc/shiba.glb","assets/characters/npc/woman_casual.glb","assets/characters/npc/woman_dress.glb","assets/characters/npc/worker.glb","assets/env/devices/antenna_mast.glb","assets/env/devices/computer.glb","assets/env/devices/computer_large.glb","assets/env/devices/lever.glb","assets/env/devices/light_square.glb","assets/env/devices/pickup_tank.glb","assets/env/devices/turret_teleporter.glb","assets/env/devices/tv.glb","assets/env/structure/barrier_single.glb","assets/env/structure/container_small.glb","assets/env/structure/rock_large_1.glb","assets/env/structure/rock_large_2.glb","assets/env/structure/rock_large_3.glb","assets/env/structure/ruins_props.glb","assets/env/structure/ruins_structure.glb","assets/env/structure/sack_trench_small.glb","assets/env/structure/scifi_props.glb","assets/env/structure/scifi_structure.glb","assets/env/structure/shipping_container.glb","assets/env/structure/wood_wall.glb","assets/robots/mech_flamingo.glb","assets/robots/robot_large.glb","assets/robots/turret_cannon.glb"]) early[path] = grab(path, title);
+  };
+  const load = (url) => import(new URL(url, document.baseURI).href);
+  // The import finds the files in the browser's cache; if a counted download fails, the import is the real try. One file
+  // at a time, painting in between: each runs in one go, and together they take a second. They are in the order they need
+  // each other, so the first ones (the lands) come first and run while the big ones behind them are still on their way.
+  const first = 14;
+  (async () => {
+    const soon = chunks.slice(0, first).map((c) => download(c).catch(() => {}));
+    const late = Promise.all(soon).then(() => Promise.all(chunks.slice(first).map((c) => download(c).catch(() => {}))));
+    late.then(assets);
+    for (let i = 0; i < chunks.length - 1; i++) {
+      await (i < first ? soon[i] : late);
+      await load(chunks[i].url);
+      ran = i + 1;
+      tell();
+      if (!document.hidden) await new Promise((go) => { setTimeout(go, 100); requestAnimationFrame(() => setTimeout(go, 0)); });
+    }
+    await late;
+    await load("./assets/index-sEw1p0sY.js");
+    try { sessionStorage.removeItem("rebooted-stale-reload"); } catch {}
+  })().catch((e) => {
+    console.error(e);
+    const m = String((e && e.message) || e), file = /dynamically imported|import(ing)? .*(module|script)|failed to fetch/i.test(m);
+    // This page may be older than the files on the server (an update): one reload brings the page that belongs to them.
+    try {
+      if (file && navigator.onLine !== false && !sessionStorage.getItem("rebooted-stale-reload")) { sessionStorage.setItem("rebooted-stale-reload", '1'); location.reload(); return; }
+    } catch {}
+    api.fail(/webgl/i.test(m) ? 'graphics' : file ? 'file' : 'other', m);
+  });
+})();</script>
+  </body>
+</html>
